@@ -104,11 +104,45 @@ The rewritten `Code.gs`:
     npm run test:sheets
     ```
 
+## Phone entry page (no server required)
+
+`MobileEntry.html` plus the `mobileSubmit` function in `Code.gs` turn this same
+Web App into a tiny data-entry app for Android. Google hosts the page and the
+write handler, so **nothing else needs to be deployed** — no Node server, no
+Render, no VPS. The APK built by GitHub Actions simply opens this page.
+
+1. In the Apps Script editor, create a second file named **`MobileEntry`**
+   (HTML file) and paste the entire contents of `MobileEntry.html` from this
+   folder. Both files must be in the **same** Apps Script project.
+2. Go to **Project Settings** (gear icon) → **Script properties** → **Add script
+   property**, name `MOBILE_PIN`, value = the staff PIN (e.g. a 6-digit number).
+   Never put the PIN in `Code.gs` or the repository.
+3. Deploy/Redeploy the Web App (steps 5 and "Updating" below) so the new files
+   and the `?view=mobile` branch are live. **Execute as: Me**, **Who has access:
+   Anyone**.
+4. Open `<your Web App URL>?view=mobile` on a phone. Enter the PIN and one job,
+   then check `Customers`, `Devices` and the current month's tab — all three
+   rows should be there with the job code in the `Code` column.
+5. Use that same full URL (including `?view=mobile`) as the GitHub Actions
+   **variable** `CAP_SERVER_URL` so the APK opens the entry page on launch.
+
+What the entry app does and does not do:
+
+- Writes a customer row (reused when the phone number already exists), a device
+  row (reused when IMEI or serial number already exists), and a repair row in
+  the current month's tab, using the exact same write engine as the full app.
+- Generates job codes `FIX-<year>-8NNN`, a range reserved for phone entries so
+  they can never collide with codes from the main app.
+- Guards saves with the `MOBILE_PIN` script property and the Apps Script lock;
+  retries with the same request ID cannot duplicate rows.
+- Does **not** include owner/technician logins, photos, reports, inventory,
+  payments or the AI diagnosis flow. It is a focused "enter job → Sheet" app.
+
 ## Updating the script later
 
-If `Code.gs` changes, use **Deploy → Manage deployments → edit (pencil) →
-Version: New version → Deploy**. The URL stays the same, so `.env` needs no
-change.
+If `Code.gs` or `MobileEntry.html` changes, use **Deploy → Manage deployments →
+edit (pencil) → Version: New version → Deploy**. The URL stays the same, so
+`.env` and `CAP_SERVER_URL` need no change.
 
 ## Troubleshooting
 
@@ -121,3 +155,6 @@ change.
 | `You do not have permission to call DriveApp…` | The deployment lacks the Google Drive scope. Run `testGateway` in the editor (authorise), then create a NEW deployment — see the Drive permission note above. |
 | `GATEWAY_BUSY` | Another write is in flight; the server retries automatically — no action needed. |
 | Health page says database not configured | `SHEETS_GATEWAY_URL` or `SHEETS_GATEWAY_SECRET` is empty in `.env`. |
+| Phone entry page shows `{"ok":false,...}` | The URL needs `?view=mobile` at the end, and a new deployment version is required after adding `MobileEntry.html`. |
+| Phone entry says "Incorrect PIN" / "Staff PIN is not set" | Set the `MOBILE_PIN` script property in Project Settings, then redeploy. |
+| Save says "Duplicate Phone blocked" | The phone number already exists under a different ID; check the `Customers` tab. |

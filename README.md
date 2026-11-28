@@ -468,22 +468,18 @@ npx tsx scripts/ui-preview-server.ts
 
 The API serves the built SPA itself, so a single Node process is enough.
 
-**Hosting it for the Android app (Render)**
+**About the Android app**
 
-The phone needs a public HTTPS origin — the APK is a shell that loads this server. Render
-can run it straight from this repository:
+The phone app does not need this Node server at all. GitHub Actions builds the APK, and the
+APK opens a small entry page hosted by the **same Google Apps Script gateway** that writes to
+your Sheet:
 
-1. **render.com → New → Web Service** and connect this (private) GitHub repository.
-2. Runtime **Node**; **Build command** `npm ci && npm run build`; **Start command** `npm start`.
-3. Instance type: Free is fine for a first test, but it sleeps when idle — the app then shows
-   its offline page for up to a minute while the server wakes. Use an always-on plan for the shop.
-4. Add environment variables **in the Render dashboard** (never in the repo):
-   `NODE_ENV=production`, `PUBLIC_BASE_URL=https://<your-render-host>`,
-   `SHEETS_GATEWAY_URL`, `SHEETS_GATEWAY_SECRET`, `SESSION_SECRET` (a long random value),
-   `EXPOSE_RESET_TOKENS=false`, `DEMO_LOGIN_HINTS=false`, and `GEMINI_API_KEY` if AI is enabled.
-5. When the service is **Live**, check `https://<your-render-host>/api/health` in a browser.
-6. Use that exact HTTPS origin as the GitHub Actions variable `CAP_SERVER_URL`
-   (see [Release signing](#release-signing)) — the APK is built with it baked in.
+**Phone (APK) → Apps Script page + write handler → your Google Sheet**
+
+Google hosts the page and the write handler; GitHub builds and publishes the APK. There is no
+Render deployment, no VPS and no separate database. The full Node application below is for
+browser use of the complete platform (portals, AI diagnosis, reports, inventory); the phone
+app is the focused "enter job → Sheet" flow described in [Android app](#android-app).
 
 **Pre-flight checklist**
 
@@ -578,11 +574,16 @@ password-reset tokens are intentionally not copied.
 
 ## Android app
 
-FIXIT AI ships as an installable Android app — **FIXIT-AI.apk**. It is a thin native shell
-around your deployed FIXIT AI site: the app loads your production server directly, so login,
-the Owner and Technician portals, Google Sheets synchronisation, Drive photo uploads and QR
-service reports all behave exactly like the browser version — same accounts, same data, no
-separate database and no demo credentials.
+FIXIT AI ships as an installable Android app — **FIXIT-AI.apk**. GitHub Actions builds and
+signs it; the app opens a PIN-protected job-entry page hosted by your existing Google Apps
+Script gateway. Staff enter customer, device and job details on the phone, and the page writes
+them straight into the same Google Sheet: a customer row in `Customers`, a device row in
+`Devices`, and a repair row in the current month's tab.
+
+**Only GitHub and Google are involved** — there is no Node/Render server and no separate
+database. Google hosts the entry page and the write handler; GitHub hosts the source and
+publishes the APK. The app is deliberately simple: it does not include the owner/technician
+portals, photos, reports, inventory or the AI diagnosis flow.
 
 | | |
 | --- | --- |
@@ -591,7 +592,24 @@ separate database and no demo credentials.
 | Current version | 1.0.0 (versionCode 1000000) — see [Version history](#version-history) |
 | Minimum Android | 6.0 Marshmallow (API 23) |
 | Target Android | 15 (API 35) |
-| Backend | the deployed production server — set once via the `CAP_SERVER_URL` build variable; never localhost |
+| Backend | the Apps Script Web App URL ending in `/exec?view=mobile` — set once via the `CAP_SERVER_URL` build variable; never localhost |
+| Access | staff PIN stored as the `MOBILE_PIN` script property in Apps Script (never in the repository) |
+
+### Setting up the phone app
+
+1. In the same Apps Script project that runs your gateway, add an HTML file named
+   **`MobileEntry`** and paste in [`MobileEntry.html`](server/sheets/appsscript/MobileEntry.html).
+   The `?view=mobile` branch and `mobileSubmit` handler go in `Code.gs` — paste the whole
+   updated file too. Full instructions: [DEPLOY.md](server/sheets/appsscript/DEPLOY.md).
+2. In **Project Settings → Script properties**, add `MOBILE_PIN` with the staff PIN.
+3. **Deploy → New deployment** (or Manage deployments → New version) as a Web app,
+   **Execute as: Me**, **Who has access: Anyone**. Copy the `/exec` URL.
+4. Verify in a phone browser: open `<web app URL>?view=mobile`, enter the PIN and save one
+   test job; confirm the rows appear in the Sheet.
+5. In the private GitHub repository, go to **Settings → Secrets and variables → Actions**:
+   - **Variable** `CAP_SERVER_URL` = the *full* URL from step 3 **with `?view=mobile`**.
+   - **Secrets** `FIXIT_KEYSTORE_BASE64`, `FIXIT_KEYSTORE_PASSWORD`, `FIXIT_KEY_ALIAS`.
+6. Push a `v*` tag (or re-run the existing tag workflow) to publish `FIXIT-AI.apk`.
 
 ### APK releases
 
@@ -620,20 +638,20 @@ Previous versions remain available on the [releases page](https://github.com/Kis
 2. Tap the downloaded `FIXIT-AI.apk` in the notification shade or the Downloads app.
 3. Android asks once to allow installs from that source — allow it
    (*Settings → Apps → Special access → Install unknown apps* on Android 8 and newer).
-4. Tap **Install**. The app opens with the FIXIT AI splash screen; sign in with your real
-   owner or technician credentials — the same User ID/email and password as the browser.
+4. Tap **Install**. The app opens the FIXIT AI job-entry page. Enter the staff PIN, then the
+   customer, device and problem details, and tap **Save job to sheet**.
 
 ### Permissions
 
 | Permission | Required | Why |
 | --- | --- | --- |
-| `INTERNET` | Yes | All data lives in your spreadsheet through the FIXIT AI server |
-| `CAMERA` | No | Only for taking device photos inside the app; picking existing photos works without it, and devices without a camera can still install the app |
+| `INTERNET` | Yes | The entry page and the write handler are hosted by Google Apps Script |
+| `CAMERA` | No | The phone entry page does not take device photos |
 
 ### Updating
 
-- Download the new APK on the phone and open it — Android updates the app in place; your
-  login session and data are untouched (everything is stored server-side anyway).
+- Download the new APK on the phone and open it — Android updates the app in place; the data
+  is untouched because everything is stored in your Google Sheet, not on the phone.
 - Updates must be signed with the same release keystore (see [Release signing](#release-signing)).
   If Android reports *"App not installed"* during an update, the APK was signed with a
   different key — uninstall the old app first, then install the new one.
@@ -642,16 +660,17 @@ Previous versions remain available on the [releases page](https://github.com/Kis
 
 | Symptom | Fix |
 | --- | --- |
-| *"Can't reach the FIXIT AI service"* screen | No internet or the server is down. The app retries automatically every 30 s; also check the server's `/api/health`. |
+| *"Can't reach the FIXIT AI service"* screen | No internet, or the Apps Script Web App is unavailable. Open the `?view=mobile` URL in the phone browser to check. |
 | *"App not installed"* | Corrupted download (re-download) or a signature change (see [Updating](#updating)). |
-| Login works in the browser but not the app | The APK points at the server URL it was built with. If the deployment moved, rebuild the APK with the new `CAP_SERVER_URL`. |
-| Photos won't upload | Check the phone's connection and `MAX_UPLOAD_MB` on the server. |
+| *"Incorrect PIN"* / *"Staff PIN is not set"* | Set the `MOBILE_PIN` script property in Apps Script, then redeploy a new version. |
+| Entry page does not appear (JSON error instead) | The APK URL must end in `/exec?view=mobile`. Update the `CAP_SERVER_URL` variable and rebuild the APK. |
+| A save did not reach the Sheet | Check the on-page error. If it says `GATEWAY_BUSY`, tap Save again in a moment; retries cannot create duplicate rows. |
 
 ### Version history
 
 | Version | Date | Notes |
 | --- | --- | --- |
-| 1.0.0 | — *(pending first tagged release)* | Initial release: both portals, Sheets sync, Drive photos, QR reports, offline fallback |
+| 1.0.0 | — *(pending first tagged release)* | Phone job-entry app: customer, device and repair rows written straight to the Google Sheet through Apps Script |
 
 Add a row here for every release and push a matching `v*` tag (see below).
 

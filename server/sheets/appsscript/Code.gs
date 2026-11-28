@@ -71,6 +71,33 @@ const IMAGE_FOLDER_NAME = 'FIXIT AI Images';
 const REGISTRY_KEY = 'FIXIT_MONTHLY_SPECS';
 const REQUEST_CACHE_PREFIX = 'req:';
 
+// Staff PIN for the simple phone entry page (?view=mobile). Set this in
+// Project Settings > Script properties; it is deliberately NOT in the file.
+const MOBILE_PIN_PROPERTY = 'MOBILE_PIN';
+
+// Fallback layouts for the phone entry page. At submit time the real header
+// rows are read from the spreadsheet itself, so a schema change never shifts
+// data into the wrong column. These are used only if a tab is missing.
+const MOBILE_TAB_SPECS_ = {
+  Customers: {
+    idHeader: 'Customer ID',
+    headers: ['Customer ID', 'Name', 'Phone', 'Email', 'Address', 'Notes', 'Is Demo', 'Created By ID', 'Created At', 'Updated At'],
+    types: ['String', 'String', 'String', 'String', 'String', 'String', 'Boolean', 'String', 'DateTime', 'DateTime'],
+  },
+  Devices: {
+    idHeader: 'Device ID',
+    headers: ['Device ID', 'Customer ID', 'Category', 'Brand', 'Model', 'IMEI', 'Serial Number', 'Color', 'Accessories', 'Condition Notes', 'Device Image', 'Is Demo', 'Created By ID', 'Created At', 'Updated At'],
+    types: ['String', 'String', 'String', 'String', 'String', 'String', 'String', 'String', 'String', 'String', 'String', 'Boolean', 'String', 'DateTime', 'DateTime'],
+  },
+  Repairs: {
+    idHeader: 'Repair ID',
+    headers: ['Repair ID', 'Code', 'Customer ID', 'Device ID', 'Technician ID', 'Created By ID', 'Status', 'Priority', 'Problem', 'Internal Notes', 'Confirmed Fault', 'Repair Procedure', 'Testing Results', 'Final Condition', 'Warranty Days', 'Warranty Terms', 'Estimated Completion', 'Completed At', 'Delivered At', 'Cancelled At', 'Report Token', 'Report Published At', 'Is Demo', 'Created At', 'Updated At'],
+    types: ['String', 'String', 'String', 'String', 'String', 'String', 'String', 'String', 'String', 'String', 'String', 'String', 'String', 'String', 'Int', 'String', 'DateTime', 'DateTime', 'DateTime', 'DateTime', 'String', 'DateTime', 'Boolean', 'DateTime', 'DateTime'],
+  },
+};
+const MOBILE_STATUSES_ = ['NEW_REQUEST', 'DEVICE_RECEIVED', 'AWAITING_INSPECTION', 'ESTIMATE_PREPARED', 'REPAIR_IN_PROGRESS', 'QUALITY_CHECK', 'COMPLETED', 'READY_FOR_PICKUP', 'DELIVERED'];
+const MOBILE_PRIORITIES_ = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
+
 const MONTHS_ = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -85,6 +112,10 @@ const MONTHLY_NAME_RE_ = new RegExp('^(' + MONTHS_.join('|') + ') (\\d{4})(?: - 
 function doGet(e) {
   try {
     const params = (e && e.parameter) || {};
+    // The phone entry page is served from this Web App itself: Google hosts
+    // the page AND the write handler, so no separate server is required.
+    // It is checked with a PIN instead of the gateway secret.
+    if (String(params.view || '') === 'mobile') return serveMobileEntry_();
     if (String(params.secret || '') !== GATEWAY_SECRET) {
       return failEnv_('UNAUTHORIZED', 'Unauthorized. Add ?secret=…&action=ping.');
     }
@@ -985,6 +1016,289 @@ function handleListMonths_() {
   const months = Object.keys(found);
   months.sort(function (a, b) { return a < b ? 1 : a > b ? -1 : 0; });
   return ok_({ months: months });
+}
+
+/* ==================== SIMPLE PHONE ENTRY PAGE ==================== */
+
+/** Serves MobileEntry.html at <web-app-url>?view=mobile. */
+function serveMobileEntry_() {
+  return HtmlService.createHtmlOutputFromFile('MobileEntry')
+    .setTitle('FIXIT AI - Job Entry')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function mobileFail_(code, message) {
+  return { ok: false, code: code, error: message };
+}
+
+/**
+ * Public entry point called by google.script.run from MobileEntry.html.
+ * Writes Customer + Device + Repair through the SAME batch engine the main
+ * app uses, so the rows land in exactly the same tabs and columns.
+ * The staff PIN guards the page; the gateway secret is never exposed.
+ */
+function mobileSubmit(payload) {
+  const input = payload || {};
+
+  const configuredPin = String(
+    PropertiesService.getScriptProperties().getProperty(MOBILE_PIN_PROPERTY) || ''
+  );
+  if (!configuredPin) {
+    return mobileFail_(
+      'PIN_NOT_CONFIGURED',
+      'Staff PIN is not set. Ask the administrator to add the MOBILE_PIN script property and redeploy the Web App.'
+    );
+  }
+  if (String(input.pin || '') !== configuredPin) {
+    return mobileFail_('BAD_PIN', 'Incorrect PIN.');
+  }
+
+  const name = String(input.name || '').trim();
+  const phone = String(input.phone || '').replace(/\D/g, '');
+  const brand = String(input.brand || '').trim();
+  const model = String(input.model || '').trim();
+  const problem = String(input.problem || '').trim();
+  if (!name) return mobileFail_('BAD_REQUEST', 'Customer name is required.');
+  if (phone.length < 7) return mobileFail_('BAD_REQUEST', 'Enter a phone number with at least 7 digits.');
+  if (!brand && !model && !problem) {
+    return mobileFail_('BAD_REQUEST', 'Enter the device brand/model or the problem.');
+  }
+  const priority = MOBILE_PRIORITIES_.indexOf(String(input.priority || '')) >= 0
+    ? String(input.priority) : 'NORMAL';
+  const status = MOBILE_STATUSES_.indexOf(String(input.status || '')) >= 0
+    ? String(input.status) : 'DEVICE_RECEIVED';
+  const requestId = String(input.requestId || '') || Utilities.getUuid();
+
+  const ss = openSpreadsheet_();
+  const customerSpec = mobileSpec_(ss, 'Customers', 'Customers');
+  const deviceSpec = mobileSpec_(ss, 'Devices', 'Devices');
+  const monthKey = monthKeyNow_();
+  const repairSpec = mobileSpec_(ss, monthTabName_(monthKey, ''), 'Repairs');
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) {
+    return mobileFail_('GATEWAY_BUSY', 'Another save is in progress. Please tap Save again in a moment.');
+  }
+  try {
+    const cache = CacheService.getScriptCache();
+    const cached = cache.get(REQUEST_CACHE_PREFIX + requestId);
+    if (cached) return JSON.parse(cached); // retry: the first save already succeeded
+
+    const nowIso = new Date().toISOString();
+    const existingCustomerId = mobileFindId_(ss, 'Customers', customerSpec, { Phone: phone });
+    const customerId = existingCustomerId || 'MC-' + Utilities.getUuid();
+
+    const imei = String(input.imei || '').trim();
+    const serial = String(input.serialNumber || '').trim();
+    const deviceMatches = { 'Customer ID': customerId };
+    if (imei) deviceMatches['IMEI'] = imei;
+    else if (brand && model && serial) deviceMatches['Serial Number'] = serial;
+    const canMatchDevice = Boolean(imei || (brand && model && serial));
+    const existingDeviceId = canMatchDevice
+      ? mobileFindId_(ss, 'Devices', deviceSpec, deviceMatches) : '';
+    const deviceId = existingDeviceId || 'MD-' + Utilities.getUuid();
+    const repairId = 'MR-' + Utilities.getUuid();
+    const repairCode = mobileNextCode_(ss, String(new Date().getFullYear()));
+
+    const customerData = {
+      'Customer ID': customerId,
+      Name: name,
+      Phone: phone,
+      'Created By ID': 'MOBILE_ENTRY',
+      'Updated At': nowIso,
+    };
+    if (!existingCustomerId) {
+      customerData['Created At'] = nowIso;
+      customerData['Is Demo'] = false;
+    }
+    const email = String(input.email || '').trim();
+    const address = String(input.address || '').trim();
+    const notes = String(input.notes || '').trim();
+    if (email) customerData['Email'] = email;
+    if (address) customerData['Address'] = address;
+    if (notes) customerData['Notes'] = notes;
+
+    const deviceData = {
+      'Device ID': deviceId,
+      'Customer ID': customerId,
+      Category: String(input.category || '').trim(),
+      Brand: brand,
+      Model: model,
+      IMEI: imei,
+      'Serial Number': serial,
+      Color: String(input.color || '').trim(),
+      Accessories: String(input.accessories || '').trim(),
+      'Condition Notes': String(input.conditionNotes || '').trim(),
+    };
+    if (!existingDeviceId) {
+      deviceData['Created At'] = nowIso;
+      deviceData['Is Demo'] = false;
+      deviceData['Created By ID'] = 'MOBILE_ENTRY';
+    } else {
+      deviceData['Updated At'] = nowIso;
+    }
+
+    const repairData = {
+      'Repair ID': repairId,
+      Code: repairCode,
+      'Customer ID': customerId,
+      'Device ID': deviceId,
+      Status: status,
+      Priority: priority,
+      Problem: problem,
+      'Internal Notes': String(input.internalNotes || '').trim(),
+      'Warranty Days': 0,
+      'Created By ID': 'MOBILE_ENTRY',
+      'Created At': nowIso,
+      'Updated At': nowIso,
+      'Is Demo': false,
+    };
+
+    function op_(spec, kind, tab, suffix, key, mode, id, data, checks) {
+      return {
+        idHeader: spec.idHeader,
+        headers: spec.headers.slice(),
+        types: spec.types.slice(),
+        validations: {},
+        kind: kind,
+        tab: tab,
+        suffix: suffix,
+        monthKey: key,
+        mode: mode,
+        id: id,
+        data: data,
+        uniqueChecks: checks || [],
+      };
+    }
+
+    const ops = [
+      op_(customerSpec, 'master', 'Customers', '', '', existingCustomerId ? 'update' : 'create',
+        customerId, customerData, [{ header: 'Phone', value: phone }]),
+      op_(deviceSpec, 'master', 'Devices', '', '', existingDeviceId ? 'update' : 'create',
+        deviceId, deviceData, imei ? [{ header: 'IMEI', value: imei }] : []),
+      op_(repairSpec, 'monthly', '', '', monthKey, 'create', repairId, repairData,
+        [{ header: 'Code', value: repairCode }]),
+    ];
+
+    registerOpSpecs_(ops);
+    const store = {};
+    const results = [];
+    for (let i = 0; i < ops.length; i++) results.push(applyOp_(ss, store, ops[i]));
+    createSiblingTabs_(ss, ops);
+    for (const name in store) flushTab_(store[name]);
+    SpreadsheetApp.flush();
+
+    const result = {
+      ok: true,
+      code: repairCode,
+      repairId: repairId,
+      customerId: customerId,
+      deviceId: deviceId,
+      reusedCustomer: Boolean(existingCustomerId),
+      reusedDevice: Boolean(existingDeviceId),
+      monthKey: monthKey,
+    };
+    try { cache.put(REQUEST_CACHE_PREFIX + requestId, JSON.stringify(result), 21600); } catch (cacheErr) {}
+    return result;
+  } catch (err) {
+    return mobileFail_(
+      err && err.code ? String(err.code) : 'SAVE_FAILED',
+      err && err.message ? String(err.message) : String(err)
+    );
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Uses the sheet's own header row so column order can never drift. */
+function mobileSpec_(ss, tabName, fallbackKey) {
+  const fallback = MOBILE_TAB_SPECS_[fallbackKey];
+  let headers = fallback.headers.slice();
+  let types = fallback.types.slice();
+  try {
+    const sheet = ss.getSheetByName(tabName);
+    if (sheet && sheet.getLastColumn() > 0) {
+      const raw = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0] || [];
+      const live = [];
+      for (let i = 0; i < raw.length; i++) {
+        const cell = raw[i];
+        live.push(cell === null || cell === undefined ? '' : String(cell).trim());
+      }
+      while (live.length && live[live.length - 1] === '') live.pop();
+      if (live.length) {
+        const liveTypes = [];
+        for (let i = 0; i < live.length; i++) {
+          const at = headers.indexOf(live[i]);
+          liveTypes.push(at >= 0 ? types[at] : 'String');
+        }
+        headers = live;
+        types = liveTypes;
+      }
+    }
+  } catch (specErr) {}
+  return { idHeader: fallback.idHeader, headers: headers, types: types };
+}
+
+/** Finds an existing row ID by one or more exact column values. */
+function mobileFindId_(ss, tabName, spec, matches) {
+  try {
+    const sheet = ss.getSheetByName(tabName);
+    if (!sheet || sheet.getLastRow() < 2) return '';
+    const colOf = {};
+    for (let i = 0; i < spec.headers.length; i++) colOf[spec.headers[i]] = i;
+    const idCol = colOf[spec.idHeader];
+    if (idCol === undefined) return '';
+    const checks = [];
+    for (const header in matches) {
+      const value = matches[header];
+      if (value === '' || value === null || value === undefined) continue;
+      if (colOf[header] === undefined) continue;
+      checks.push({ col: colOf[header], value: String(value) });
+    }
+    if (!checks.length) return '';
+    const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, spec.headers.length).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      let matched = true;
+      for (let j = 0; j < checks.length; j++) {
+        if (normalize_(rows[i][checks[j].col]) !== checks[j].value) { matched = false; break; }
+      }
+      if (matched) {
+        const id = normalize_(rows[i][idCol]);
+        if (id) return id;
+      }
+    }
+  } catch (findErr) {}
+  return '';
+}
+
+/** Generates a repair code in the 8xxx range, reserved for phone entries. */
+function mobileNextCode_(ss, year) {
+  const prefix = 'FIX-' + year + '-';
+  let max = 8000;
+  const sheets = ss.getSheets();
+  for (let s = 0; s < sheets.length; s++) {
+    const parsed = parseMonthlyName_(sheets[s].getName());
+    if (!parsed || parsed.suffix !== '' || sheets[s].getLastColumn() < 1 || sheets[s].getLastRow() < 2) continue;
+    try {
+      const sheet = sheets[s];
+      const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0] || [];
+      let codeCol = -1;
+      for (let i = 0; i < headers.length; i++) {
+        if (String(headers[i]).trim() === 'Code') { codeCol = i; break; }
+      }
+      if (codeCol < 0) continue;
+      const values = sheet.getRange(2, codeCol + 1, sheet.getLastRow() - 1, 1).getValues();
+      for (let i = 0; i < values.length; i++) {
+        const code = normalize_(values[i][0]);
+        if (code.indexOf(prefix) !== 0) continue;
+        const suffix = Number(code.substring(prefix.length));
+        if (isFinite(suffix) && suffix > max && suffix < 9000) max = suffix;
+      }
+    } catch (codeErr) {}
+  }
+  const next = max + 1;
+  return next < 9000 ? prefix + String(next).padStart(4, '0') : prefix + String(Date.now()).slice(-6);
 }
 
 /* ==================== EDITOR SELF-TEST ==================== */
