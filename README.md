@@ -468,6 +468,23 @@ npx tsx scripts/ui-preview-server.ts
 
 The API serves the built SPA itself, so a single Node process is enough.
 
+**Hosting it for the Android app (Render)**
+
+The phone needs a public HTTPS origin — the APK is a shell that loads this server. Render
+can run it straight from this repository:
+
+1. **render.com → New → Web Service** and connect this (private) GitHub repository.
+2. Runtime **Node**; **Build command** `npm ci && npm run build`; **Start command** `npm start`.
+3. Instance type: Free is fine for a first test, but it sleeps when idle — the app then shows
+   its offline page for up to a minute while the server wakes. Use an always-on plan for the shop.
+4. Add environment variables **in the Render dashboard** (never in the repo):
+   `NODE_ENV=production`, `PUBLIC_BASE_URL=https://<your-render-host>`,
+   `SHEETS_GATEWAY_URL`, `SHEETS_GATEWAY_SECRET`, `SESSION_SECRET` (a long random value),
+   `EXPOSE_RESET_TOKENS=false`, `DEMO_LOGIN_HINTS=false`, and `GEMINI_API_KEY` if AI is enabled.
+5. When the service is **Live**, check `https://<your-render-host>/api/health` in a browser.
+6. Use that exact HTTPS origin as the GitHub Actions variable `CAP_SERVER_URL`
+   (see [Release signing](#release-signing)) — the APK is built with it baked in.
+
 **Pre-flight checklist**
 
 - [ ] Gateway deployed from `server/sheets/appsscript/Code.gs` with a strong `GATEWAY_SECRET`
@@ -685,7 +702,9 @@ APK as a release asset. To cut a release:
 
 3. The workflow builds, **verifies the APK** (`apksigner` signature check and `aapt`
    badging), attaches `FIXIT-AI.apk` to the release, and previous versions stay available
-   on the releases page.
+   on the releases page. The download link and QR in [APK releases](#apk-releases) already
+   point at the stable "latest release" URL, so they start working as soon as that asset
+   exists — no link change is needed.
 4. Add a row to the [version history](#version-history) above describing what changed.
 
 The repository and its build settings are described in
