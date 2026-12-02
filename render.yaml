@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: fixit-ai
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: EXPOSE_RESET_TOKENS
+        value: "false"
+      - key: DEMO_LOGIN_HINTS
+        value: "false"
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: MAX_UPLOAD_MB
+        value: "8"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SHEETS_GATEWAY_URL
+        sync: false
+      - key: SHEETS_GATEWAY_SECRET
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

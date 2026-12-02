@@ -31,6 +31,7 @@ app.use(
     // The SPA uses inline styles from charts; CSP is handled at the reverse proxy in production.
     contentSecurityPolicy: false,
     crossOriginResourcePolicy: { policy: 'same-site' },
+    hsts: process.env.NODE_ENV === 'production',
   }),
 )
 app.use(express.json({ limit: '1mb' }))
@@ -46,7 +47,8 @@ app.use((req, res, next) => {
   if (!origin) return next()
   try {
     const clean = new URL(origin).origin
-    if (config.allowedOrigins.includes(clean)) return next()
+    const requestOrigin = req.get('host') ? `${req.protocol}://${req.get('host')}` : null
+    if (clean === requestOrigin || config.allowedOrigins.includes(clean)) return next()
   } catch {
     /* fall through */
   }
