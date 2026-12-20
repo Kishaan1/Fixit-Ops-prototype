@@ -124,160 +124,36 @@ function FixitChristmasLogo() {
 
 function SantaSleighSky() {
   const sparkles = [
-    { x: 0, y: 18, r: 'h-1 w-1', op: 'opacity-25' },
-    { x: 14, y: 24, r: 'h-1.5 w-1.5', op: 'opacity-40' },
-    { x: 26, y: 14, r: 'h-1 w-1', op: 'opacity-50' },
-    { x: 38, y: 22, r: 'h-1.5 w-1.5', op: 'opacity-65' },
-    { x: 52, y: 17, r: 'h-2 w-2', op: 'opacity-80' },
-    { x: 64, y: 25, r: 'h-1 w-1', op: 'opacity-70' },
-    { x: 76, y: 19, r: 'h-1.5 w-1.5', op: 'opacity-90' },
+    { x: 0, y: 24, r: 'h-1 w-1', op: 'opacity-25' },
+    { x: 14, y: 30, r: 'h-1.5 w-1.5', op: 'opacity-45' },
+    { x: 28, y: 20, r: 'h-1 w-1', op: 'opacity-55' },
+    { x: 42, y: 28, r: 'h-1.5 w-1.5', op: 'opacity-70' },
+    { x: 56, y: 23, r: 'h-2 w-2', op: 'opacity-85' },
+    { x: 70, y: 31, r: 'h-1 w-1', op: 'opacity-75' },
+    { x: 82, y: 25, r: 'h-1.5 w-1.5', op: 'opacity-95' },
   ]
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-12 z-10 h-32 overflow-hidden sm:top-14"
+      className="pointer-events-none absolute inset-x-0 top-10 z-10 h-36 overflow-hidden sm:top-12"
     >
-      <div className="fixit-santa-flight flex items-center gap-1">
+      <div className="fixit-santa-flight flex items-center gap-0">
         {/* Twinkling Golden Stardust Trail */}
-        <div className="relative h-10 w-24 shrink-0">
+        <div className="relative -mr-4 h-12 w-24 shrink-0">
           {sparkles.map((sp, i) => (
             <span
               key={i}
-              className={`absolute rounded-full bg-[#D8B66B] shadow-[0_0_8px_#D8B66B] ${sp.r} ${sp.op}`}
+              className={`absolute rounded-full bg-[#D8B66B] shadow-[0_0_10px_#D8B66B] ${sp.r} ${sp.op}`}
               style={{ left: `${sp.x}px`, top: `${sp.y}px` }}
             />
           ))}
         </div>
 
-        {/* Detailed Ornate Sleigh, Santa & 4 Leaping Reindeer */}
-        <svg
-          viewBox="0 0 360 88"
-          className="h-16 w-64 drop-shadow-[0_0_14px_rgba(216,182,107,0.5)] sm:h-20 sm:w-80"
-        >
-          <defs>
-            <linearGradient id="sleighGold" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#F5DE9E" />
-              <stop offset="100%" stopColor="#C89B42" />
-            </linearGradient>
-          </defs>
-
-          {/* Gift Sack behind Santa */}
-          <path
-            d="M24 44 C20 30, 32 22, 44 28 C50 31, 52 40, 48 48 Z"
-            fill="#14233C"
-            stroke="url(#sleighGold)"
-            strokeWidth="1.4"
-          />
-
-          {/* Santa seated in sleigh */}
-          <path
-            d="M44 48 C44 35, 51 28, 60 28 C67 28, 72 34, 72 46 Z"
-            fill="#B8323C"
-          />
-          {/* Santa waving arm */}
-          <path
-            d="M66 34 C72 28, 77 23, 80 18"
-            fill="none"
-            stroke="#B8323C"
-            strokeWidth="4.2"
-            strokeLinecap="round"
-          />
-          <circle cx="80.5" cy="17.5" r="2.2" fill="#F7FAFF" />
-          {/* Santa Head + Beard + Hat */}
-          <circle cx="58" cy="23" r="5.2" fill="#F7DFC9" />
-          <path d="M53 24 C55 31, 63 31, 64 24 Z" fill="#F7FAFF" />
-          <path d="M52 20 C54 11, 62 10, 66 17 L64 21 Z" fill="#B8323C" />
-          <rect x="51.5" y="19" width="13.5" height="2.6" rx="1.3" fill="#F7FAFF" />
-          <circle cx="67" cy="17" r="2" fill="#F7FAFF" />
-
-          {/* Ornate Sleigh Body & Curved Runners */}
-          <path
-            d="M16 46 C20 58, 34 62, 74 58 C84 56, 88 46, 84 40 C79 38, 74 44, 68 46 L34 46 C26 46, 22 40, 18 42 Z"
-            fill="#0A1426"
-            stroke="url(#sleighGold)"
-            strokeWidth="1.8"
-          />
-          <path
-            d="M10 62 C22 70, 56 70, 86 62 C93 60, 96 54, 92 50"
-            fill="none"
-            stroke="url(#sleighGold)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-          <path d="M34 59 L32 66 M68 58 L67 65" stroke="url(#sleighGold)" strokeWidth="1.8" />
-
-          {/* Golden Reins */}
-          <path
-            d="M83 45 Q150 50 326 32"
-            fill="none"
-            stroke="url(#sleighGold)"
-            strokeWidth="1.1"
-            strokeOpacity="0.85"
-          />
-
-          {/* 4 Graceful Leaping Reindeer */}
-          {[
-            { x: 126, y: 26, lead: false },
-            { x: 180, y: 21, lead: false },
-            { x: 236, y: 24, lead: false },
-            { x: 292, y: 18, lead: true },
-          ].map((r, idx) => (
-            <g
-              key={r.x}
-              transform={`translate(${r.x}, ${r.y}) rotate(${idx % 2 === 0 ? -6 : -3})`}
-            >
-              {/* Torso */}
-              <path
-                d="M6 20 C12 13, 28 13, 35 19 C32 25, 16 26, 6 20 Z"
-                fill="#0B1528"
-                stroke="#D8B66B"
-                strokeWidth="0.9"
-              />
-              {/* Neck & Head */}
-              <path
-                d="M30 17 C34 11, 38 7, 42 5 L47 7 L42 11 C39 14, 36 18, 34 20 Z"
-                fill="#0B1528"
-                stroke="#D8B66B"
-                strokeWidth="0.8"
-              />
-              {/* Branching Antlers */}
-              <path
-                d="M39 6 L37 0 M37 2 L34 1 M40 6 L43 1"
-                fill="none"
-                stroke="url(#sleighGold)"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-              />
-              {/* Leaping Front & Back Legs */}
-              <path
-                d="M10 22 L2 29 M14 23 L8 31 M29 21 L38 28 M32 20 L42 24"
-                fill="none"
-                stroke="#0B1528"
-                strokeWidth="2.3"
-                strokeLinecap="round"
-              />
-              <path
-                d="M10 22 L2 29 M29 21 L38 28"
-                fill="none"
-                stroke="#D8B66B"
-                strokeWidth="0.7"
-                strokeOpacity="0.6"
-              />
-              {/* Tail */}
-              <path d="M6 19 L2 16" stroke="#D8B66B" strokeWidth="1.4" strokeLinecap="round" />
-              {/* Glowing Red Nose on Lead Reindeer */}
-              {r.lead && (
-                <circle
-                  cx="47.5"
-                  cy="7.5"
-                  r="2.2"
-                  fill="#FF3B4E"
-                  className="drop-shadow-[0_0_6px_#FF3B4E]"
-                />
-              )}
-            </g>
-          ))}
-        </svg>
+        <img
+          src="/christmas/santa-sleigh.png"
+          alt=""
+          className="h-24 w-auto select-none drop-shadow-[0_0_16px_rgba(216,182,107,0.45)] sm:h-32"
+        />
       </div>
     </div>
   )
