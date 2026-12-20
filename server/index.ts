@@ -105,6 +105,15 @@ app.use('/api/uploads', uploadsRouter)
 app.use('/api/public', publicRouter)
 app.use('/api', notFound)
 
+app.get('/download/FIXIT-AI.apk', (_req, res) => {
+  const apkPath = path.resolve(process.cwd(), 'FIXIT-AI.apk')
+  if (!existsSync(apkPath)) {
+    res.status(404).type('text/plain').send('FIXIT-AI.apk is not bundled on this server yet.')
+    return
+  }
+  res.download(apkPath, 'FIXIT-AI.apk')
+})
+
 const clientDir = path.resolve(process.cwd(), 'dist/client')
 if (existsSync(clientDir)) {
   app.use(express.static(clientDir, { index: false, maxAge: '1h' }))
