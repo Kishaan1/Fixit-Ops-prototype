@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { api, errorMessage } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
 
 interface TrackedRepair {
   code: string
@@ -77,36 +78,33 @@ const EXPERIENCE_HIGHLIGHTS = [
 ] as const
 
 const SNOWFLAKES = [
-  { left: '5%', delay: '0s', duration: '12s', size: 'h-3 w-3' },
-  { left: '14%', delay: '3s', duration: '14s', size: 'h-2.5 w-2.5' },
-  { left: '26%', delay: '1.2s', duration: '11s', size: 'h-3.5 w-3.5' },
-  { left: '38%', delay: '4.5s', duration: '15s', size: 'h-2.5 w-2.5' },
-  { left: '52%', delay: '2s', duration: '12.5s', size: 'h-3 w-3' },
-  { left: '64%', delay: '5s', duration: '13.5s', size: 'h-3.5 w-3.5' },
-  { left: '76%', delay: '0.8s', duration: '11.5s', size: 'h-2.5 w-2.5' },
-  { left: '88%', delay: '3.4s', duration: '14s', size: 'h-3 w-3' },
-  { left: '95%', delay: '1.7s', duration: '12s', size: 'h-2.5 w-2.5' },
+  { left: '6%', delay: '0s', duration: '12s', size: 'h-3 w-3' },
+  { left: '16%', delay: '2.8s', duration: '14s', size: 'h-2.5 w-2.5' },
+  { left: '28%', delay: '1s', duration: '11s', size: 'h-3.5 w-3.5' },
+  { left: '42%', delay: '4.2s', duration: '15s', size: 'h-2.5 w-2.5' },
+  { left: '56%', delay: '1.8s', duration: '12.5s', size: 'h-3 w-3' },
+  { left: '69%', delay: '4.8s', duration: '13.5s', size: 'h-3.5 w-3.5' },
+  { left: '81%', delay: '0.6s', duration: '11.5s', size: 'h-2.5 w-2.5' },
+  { left: '92%', delay: '3.2s', duration: '14s', size: 'h-3 w-3' },
 ]
 
 const STARS = [
   { top: '6%', left: '12%', delay: '0s' },
-  { top: '11%', left: '28%', delay: '1.2s' },
-  { top: '8%', left: '46%', delay: '2.1s' },
-  { top: '14%', left: '62%', delay: '0.7s' },
-  { top: '7%', left: '81%', delay: '1.8s' },
-  { top: '24%', left: '18%', delay: '2.6s' },
-  { top: '34%', left: '90%', delay: '0.4s' },
-  { top: '52%', left: '8%', delay: '1.5s' },
-  { top: '68%', left: '92%', delay: '2.3s' },
-  { top: '82%', left: '15%', delay: '0.9s' },
+  { top: '10%', left: '31%', delay: '1.2s' },
+  { top: '8%', left: '48%', delay: '2.1s' },
+  { top: '14%', left: '64%', delay: '0.7s' },
+  { top: '7%', left: '82%', delay: '1.8s' },
+  { top: '26%', left: '16%', delay: '2.6s' },
+  { top: '38%', left: '91%', delay: '0.4s' },
+  { top: '55%', left: '7%', delay: '1.5s' },
+  { top: '72%', left: '93%', delay: '2.3s' },
 ]
 
 function FixitChristmasLogo() {
   return (
     <a href="#home" className="inline-flex items-center gap-2.5">
-      <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#D8B66B] to-[#B8323C] text-[#081426] shadow-md">
-        <Wrench className="h-4 w-4 text-white" />
-        {/* Tiny Santa Hat */}
+      <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#D8B66B] to-[#B8323C] text-white shadow-md">
+        <Wrench className="h-4 w-4" />
         <svg
           viewBox="0 0 24 18"
           className="absolute -right-1.5 -top-2.5 h-4 w-5 drop-shadow"
@@ -131,35 +129,49 @@ function SantaSleighSky() {
       className="pointer-events-none absolute inset-x-0 top-14 z-10 h-28 overflow-hidden sm:top-16"
     >
       <div className="fixit-santa-flight flex items-center gap-2">
-        {/* Golden Sparkle Trail */}
         <div className="flex items-center gap-1.5 opacity-85">
           <span className="h-1 w-1 rounded-full bg-[#D8B66B]/60" />
-          <span className="h-1.5 w-1.5 rounded-full bg-[#D8B66B]/80" />
-          <span className="h-1 w-8 rounded-full bg-gradient-to-r from-transparent via-[#D8B66B]/70 to-[#D8B66B]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#D8B66B]/85" />
+          <span className="h-1 w-10 rounded-full bg-gradient-to-r from-transparent via-[#D8B66B]/70 to-[#D8B66B]" />
         </div>
-        {/* Sleigh & Reindeer Silhouette */}
-        <svg viewBox="0 0 220 56" className="h-12 w-48 text-[#060C18] drop-shadow-[0_0_10px_rgba(216,182,107,0.45)] sm:h-14 sm:w-56">
-          {/* Sleigh */}
+        <svg
+          viewBox="0 0 220 56"
+          className="h-12 w-48 text-[#060C18] drop-shadow-[0_0_12px_rgba(216,182,107,0.5)] sm:h-14 sm:w-56"
+        >
           <path
             d="M12 40 Q28 48 56 42 L62 28 L44 28 L40 34 L20 34 Z"
             fill="currentColor"
             stroke="#D8B66B"
             strokeWidth="1.2"
           />
-          <path d="M10 46 Q34 52 62 45" fill="none" stroke="#D8B66B" strokeWidth="1.8" strokeLinecap="round" />
-          {/* Santa */}
+          <path
+            d="M10 46 Q34 52 62 45"
+            fill="none"
+            stroke="#D8B66B"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
           <circle cx="34" cy="23" r="6" fill="currentColor" />
           <path d="M29 19 L34 11 L40 19 Z" fill="#B8323C" />
           <circle cx="40" cy="18" r="1.8" fill="#F7FAFF" />
-          {/* Reins */}
-          <path d="M58 31 Q105 34 190 28" fill="none" stroke="#D8B66B" strokeWidth="0.9" strokeOpacity="0.8" />
-          {/* Reindeer 1 & 2 */}
+          <path
+            d="M58 31 Q105 34 190 28"
+            fill="none"
+            stroke="#D8B66B"
+            strokeWidth="0.9"
+            strokeOpacity="0.8"
+          />
           {[95, 138, 180].map((rx, idx) => (
             <g key={rx} transform={`translate(${rx}, ${idx === 1 ? 16 : 19})`}>
               <ellipse cx="14" cy="14" rx="10" ry="5" fill="currentColor" />
               <path d="M21 12 L26 4 L29 6 L25 14 Z" fill="currentColor" />
               <path d="M26 4 L24 0 M26 4 L29 0" stroke="#D8B66B" strokeWidth="1.1" />
-              <path d="M8 18 L5 26 M12 18 L14 26 M19 18 L22 26" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              <path
+                d="M8 18 L5 26 M12 18 L14 26 M19 18 L22 26"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
               {idx === 2 && <circle cx="29" cy="6" r="1.6" fill="#B8323C" />}
             </g>
           ))}
@@ -177,6 +189,7 @@ function formatTime(sec: number) {
 }
 
 export default function ChristmasLanding() {
+  const { user } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [repairCodeInput, setRepairCodeInput] = useState('')
   const [tracked, setTracked] = useState<TrackedRepair | null>(null)
@@ -246,9 +259,12 @@ export default function ChristmasLanding() {
     e.preventDefault()
     if (!emailInput.trim()) return
     setNewsletterNote(
-      'Newsletter sign-ups are not connected to an email service yet — please use Book a Repair or Track Repair above.',
+      'Newsletter sign-ups are not connected to an email service yet — use Track Repair or Book a Repair above.',
     )
   }
+
+  const primaryHref = user ? '/dashboard' : '/login'
+  const primaryLabel = user ? 'Open Dashboard →' : 'Book a Repair →'
 
   return (
     <div className="relative min-h-screen overflow-x-hidden scroll-smooth bg-[#081426] text-[#F7FAFF]">
@@ -309,13 +325,16 @@ export default function ChristmasLanding() {
         ))}
       </div>
 
-      {/* 2. TOP NAVIGATION */}
+      {/* TOP NAVIGATION */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#081426]/75 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
           <FixitChristmasLogo />
 
-          <nav className="hidden items-center gap-6 text-xs font-semibold text-[#B9D8F5] md:flex">
-            <a href="#home" className="text-[#D8B66B] hover:text-white">
+          <nav className="hidden items-center gap-5 text-xs font-semibold text-[#B9D8F5] md:flex">
+            <a
+              href="#home"
+              className="rounded-full border border-[#D8B66B]/60 px-3.5 py-1 text-[#D8B66B]"
+            >
               Home
             </a>
             <a href="#services" className="hover:text-white">
@@ -340,10 +359,10 @@ export default function ChristmasLanding() {
               Track Repair
             </a>
             <Link
-              to="/login"
+              to={primaryHref}
               className="hidden rounded-full bg-[#D8B66B] px-4 py-2 text-xs font-bold text-[#081426] shadow-md shadow-[#D8B66B]/20 transition-colors hover:bg-[#e5c77e] sm:inline-flex"
             >
-              Book a Repair →
+              {primaryLabel}
             </Link>
             <button
               type="button"
@@ -377,11 +396,11 @@ export default function ChristmasLanding() {
                 </a>
               ))}
               <Link
-                to="/login"
+                to={primaryHref}
                 onClick={() => setMobileOpen(false)}
                 className="mt-2 rounded-full bg-[#D8B66B] py-2.5 text-center text-xs font-bold text-[#081426]"
               >
-                Book a Repair →
+                {primaryLabel}
               </Link>
             </div>
           </div>
@@ -389,24 +408,25 @@ export default function ChristmasLanding() {
       </header>
 
       <main className="relative z-10">
-        {/* 3. MAIN HERO – CINEMATIC CHRISTMAS SCENE */}
-        <section id="home" className="relative min-h-[620px] overflow-hidden pb-20 pt-16 sm:min-h-[680px] sm:pt-24">
-          {/* Illustrated Snowy Christmas Village Background */}
+        {/* MAIN HERO – CINEMATIC CHRISTMAS SCENE */}
+        <section
+          id="home"
+          className="relative min-h-[620px] overflow-hidden pb-20 pt-16 sm:min-h-[680px] sm:pt-24"
+        >
           <img
             src="/christmas/hero-village.jpg"
             alt="FIXIT OPS snowy Christmas repair village"
-            className="absolute inset-0 h-full w-full object-cover object-center opacity-85"
+            className="absolute inset-0 h-full w-full object-cover object-center opacity-90"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#081426] via-[#081426]/80 to-[#081426]/20"
+            className="absolute inset-0 bg-gradient-to-r from-[#081426] via-[#081426]/75 to-[#081426]/15"
           />
           <div
             aria-hidden="true"
             className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#081426] to-transparent"
           />
 
-          {/* Flying Santa Sleigh across the upper sky */}
           <SantaSleighSky />
 
           <div className="relative z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -430,10 +450,10 @@ export default function ChristmasLanding() {
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
-                  to="/login"
+                  to={primaryHref}
                   className="inline-flex items-center gap-2 rounded-full bg-[#D8B66B] px-6 py-3 text-xs font-bold text-[#081426] shadow-lg shadow-[#D8B66B]/25 transition-transform hover:-translate-y-0.5 hover:bg-[#e5c77e]"
                 >
-                  Book a Repair <ArrowRight className="h-4 w-4" />
+                  {user ? 'Open Dashboard' : 'Book a Repair'} <ArrowRight className="h-4 w-4" />
                 </Link>
                 <a
                   href="#repair-process"
@@ -445,7 +465,6 @@ export default function ChristmasLanding() {
             </div>
           </div>
 
-          {/* Downward Scroll Indicator */}
           <a
             href="#about"
             aria-label="Scroll to About section"
@@ -455,7 +474,7 @@ export default function ChristmasLanding() {
           </a>
         </section>
 
-        {/* 4. ABOUT SECTION */}
+        {/* ABOUT SECTION */}
         <section id="about" className="relative py-16 sm:py-24">
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             <div className="lg:col-span-5">
@@ -471,7 +490,7 @@ export default function ChristmasLanding() {
                 diagnostics and professional repair work.
               </p>
               <Link
-                to="/login"
+                to={primaryHref}
                 className="mt-7 inline-flex items-center gap-2 rounded-full border border-[#D8B66B]/45 bg-white/5 px-6 py-2.5 text-xs font-semibold text-[#F7FAFF] transition-colors hover:bg-[#D8B66B] hover:text-[#081426]"
               >
                 Discover FIXIT OPS <ArrowRight className="h-4 w-4" />
@@ -479,8 +498,7 @@ export default function ChristmasLanding() {
             </div>
 
             <div className="relative lg:col-span-7">
-              {/* Merry Christmas Ribbon Badge */}
-              <div className="absolute -right-2 -top-3 z-20 rounded-xl border border-[#D8B66B]/40 bg-[#F7FAFF] px-3.5 py-1.5 text-xs font-extrabold text-[#B8323C] shadow-lg">
+              <div className="absolute -right-2 -top-3 z-20 rotate-3 rounded-xl border border-[#D8B66B]/40 bg-[#F7FAFF] px-3.5 py-1.5 text-xs font-extrabold text-[#B8323C] shadow-lg">
                 Merry Christmas
               </div>
 
@@ -505,7 +523,7 @@ export default function ChristmasLanding() {
           </div>
         </section>
 
-        {/* 5. REPAIR SERVICES – DESTINATION CARD STYLE */}
+        {/* REPAIR SERVICES – DESTINATION CARD STYLE */}
         <section id="services" className="relative py-16 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -518,10 +536,10 @@ export default function ChristmasLanding() {
                 </h2>
               </div>
               <Link
-                to="/login"
+                to={primaryHref}
                 className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-5 py-2 text-xs font-semibold text-[#F7FAFF] hover:bg-white/10"
               >
-                Book Now <ArrowRight className="h-3.5 w-3.5" />
+                View All <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
@@ -529,7 +547,7 @@ export default function ChristmasLanding() {
               {SERVICES.map((svc) => (
                 <Link
                   key={svc.title}
-                  to="/login"
+                  to={primaryHref}
                   className="group relative overflow-hidden rounded-3xl border border-white/15 bg-[#121E30] shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[#D8B66B]/45"
                 >
                   <div className="aspect-[16/11] w-full overflow-hidden">
@@ -560,7 +578,7 @@ export default function ChristmasLanding() {
           </div>
         </section>
 
-        {/* 6. OUR REPAIR EXPERIENCE (with Santa Claus on the right) */}
+        {/* OUR REPAIR EXPERIENCE (Santa Claus on the right) */}
         <section className="relative py-16 sm:py-24">
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             <div className="lg:col-span-5">
@@ -585,7 +603,7 @@ export default function ChristmasLanding() {
               </ul>
 
               <Link
-                to="/login"
+                to={primaryHref}
                 className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#D8B66B] px-6 py-3 text-xs font-bold text-[#081426] shadow-lg transition-colors hover:bg-[#e5c77e]"
               >
                 Book a Repair <ArrowRight className="h-4 w-4" />
@@ -593,22 +611,22 @@ export default function ChristmasLanding() {
             </div>
 
             <div className="relative lg:col-span-7">
-              <div className="relative overflow-hidden rounded-3xl border border-[#D8B66B]/20 bg-[#081426] shadow-2xl">
+              <div className="relative overflow-hidden rounded-3xl bg-[#081426]">
                 <img
                   src="/christmas/santa-gifts.jpg"
                   alt="Santa Claus with FIXIT OPS gift box containing smartphone and laptop"
-                  className="w-full object-cover"
+                  className="w-full rounded-3xl object-cover"
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#081426] via-transparent to-transparent opacity-60"
+                  className="pointer-events-none absolute inset-0 rounded-3xl shadow-[inset_0_0_60px_28px_#081426]"
                 />
               </div>
             </div>
           </div>
         </section>
 
-        {/* 7. REPAIR PROCESS VIDEO */}
+        {/* REPAIR PROCESS VIDEO */}
         <section id="repair-process" className="relative py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-2xl text-center">
@@ -727,7 +745,7 @@ export default function ChristmasLanding() {
           </div>
         </section>
 
-        {/* 8. TRACK YOUR REPAIR */}
+        {/* TRACK YOUR REPAIR */}
         <section id="track-repair" className="relative py-12 sm:py-16">
           <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div className="rounded-3xl border border-[#D8B66B]/30 bg-[#121E30]/75 p-6 shadow-2xl backdrop-blur-md sm:p-10">
@@ -767,7 +785,6 @@ export default function ChristmasLanding() {
                 <p className="mt-4 text-center text-xs font-medium text-rose-300">{trackError}</p>
               )}
 
-              {/* Progress Timeline */}
               <div className="mt-8">
                 {tracked && (
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#081426]/70 px-4 py-3 text-xs">
@@ -805,7 +822,7 @@ export default function ChristmasLanding() {
           </div>
         </section>
 
-        {/* 9. CHRISTMAS CONTACT / NEWSLETTER SECTION */}
+        {/* CHRISTMAS CONTACT / NEWSLETTER SECTION */}
         <section id="contact" className="relative py-12 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col items-center justify-between gap-6 rounded-3xl border border-white/15 bg-white/10 px-6 py-7 backdrop-blur-md lg:flex-row lg:px-10">
@@ -847,7 +864,7 @@ export default function ChristmasLanding() {
         </section>
       </main>
 
-      {/* 10. COMPACT PREMIUM FOOTER */}
+      {/* COMPACT PREMIUM FOOTER */}
       <footer className="relative z-10 border-t border-white/10 bg-[#060E1B] py-8">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 px-4 sm:flex-row sm:px-6 lg:px-8">
           <FixitChristmasLogo />
@@ -877,10 +894,10 @@ export default function ChristmasLanding() {
               GitHub
             </a>
             <Link
-              to="/login"
+              to={primaryHref}
               className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 hover:bg-white/10 hover:text-white"
             >
-              Portal
+              {user ? 'Dashboard' : 'Portal'}
             </Link>
           </div>
         </div>
