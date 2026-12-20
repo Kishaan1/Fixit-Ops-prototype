@@ -1,8 +1,9 @@
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import path from 'node:path'
 import express from 'express'
 import cookieParser from 'cookie-parser'
 import helmet from 'helmet'
+import QRCode from 'qrcode'
 import { config } from './env'
 import { prisma } from './db'
 import { gateway, runWithSheetsWrite, sheetsConfigured } from './sheets/runtime'
@@ -103,6 +104,34 @@ app.use('/api/settings', settingsRouter)
 app.use('/api/ai', aiRouter)
 app.use('/api/uploads', uploadsRouter)
 app.use('/api/public', publicRouter)
+
+app.get('/api/apk/status', (_req, res) => {
+  const apkPath = path.resolve(process.cwd(), 'FIXIT-AI.apk')
+  if (!existsSync(apkPath)) {
+    res.json({ available: false })
+    return
+  }
+  const { size } = statSync(apkPath)
+  res.json({ available: true, sizeBytes: size, downloadUrl: '/download/FIXIT-AI.apk' })
+})
+
+app.get('/api/apk/qr', async (req, res, next) => {
+  try {
+    const host = req.get('host')
+    const baseUrl = host ? `${req.protocol}://${host}` : config.publicBaseUrl
+    const downloadUrl = `${baseUrl.replace(/\/$/, '')}/download/FIXIT-AI.apk`
+    const png = await QRCode.toBuffer(downloadUrl, {
+      width: 360,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#0b1220', light: '#ffffff' },
+    })
+    res.type('image/png').setHeader('Cache-Control', 'no-store').send(png)
+  } catch (err) {
+    next(err)
+  }
+})
+
 app.use('/api', notFound)
 
 app.get('/download/FIXIT-AI.apk', (_req, res) => {

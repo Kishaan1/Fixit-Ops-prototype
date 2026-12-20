@@ -5,6 +5,7 @@ import Layout from './components/Layout'
 import { Button, EmptyState, LoadingState } from './components/ui'
 import { useAuth } from './lib/auth'
 import Login from './pages/Login'
+import Landing from './pages/Landing'
 import PublicReport from './pages/PublicReport'
 import NotFound from './pages/NotFound'
 
@@ -91,6 +92,7 @@ export default function App() {
     >
       <Routes>
         {/* Public & Authentication Routes */}
+        <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/login/owner" element={<Login />} />
         <Route path="/login/technician" element={<Login />} />
@@ -106,7 +108,6 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/repairs" element={<Repairs />} />
           <Route path="/repairs/new" element={<NewRepair />} />
