@@ -15,7 +15,7 @@ export const config = {
   publicBaseUrl: (process.env.PUBLIC_BASE_URL || 'http://localhost:5173').replace(/\/$/, ''),
   aiProvider: (process.env.AI_PROVIDER || 'gemini').toLowerCase(),
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   uploadDir: path.resolve(process.cwd(), process.env.UPLOAD_DIR || 'server/uploads'),
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB || 8),
   sheetsGatewayUrl: (process.env.SHEETS_GATEWAY_URL || '').trim(),
