@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Menu, Moon, Sun, X } from 'lucide-react'
+import { Menu, Moon, Snowflake, Sun, X } from 'lucide-react'
 import { useTheme } from '../../lib/theme'
 
 const NAV_ITEMS = [
@@ -36,7 +36,15 @@ export function FixitOpsLogo({ className = '' }: { className?: string }) {
   )
 }
 
-export default function Navbar({ activeSection }: { activeSection: string }) {
+export default function Navbar({
+  activeSection,
+  christmasMode,
+  onToggleChristmas,
+}: {
+  activeSection: string
+  christmasMode: boolean
+  onToggleChristmas: () => void
+}) {
   const { theme, toggle } = useTheme()
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -67,6 +75,27 @@ export default function Navbar({ activeSection }: { activeSection: string }) {
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleChristmas}
+            aria-label={
+              christmasMode
+                ? 'Switch to Standard FIXIT OPS corporate theme'
+                : 'Switch to Christmas Special Edition'
+            }
+            title={
+              christmasMode ? 'Christmas Special Edition (Active)' : 'Standard Corporate Theme'
+            }
+            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+              christmasMode
+                ? 'border-[#D8B66B]/60 bg-[#103B30] text-[#D8B66B] hover:bg-[#144b3d]'
+                : 'border-slate-200 bg-white text-[#64748B] hover:bg-slate-100 dark:border-slate-800 dark:bg-[#121E30] dark:text-[#A5B2C5]'
+            }`}
+          >
+            <Snowflake className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{christmasMode ? 'Holiday' : 'Standard'}</span>
+          </button>
+
           <button
             type="button"
             onClick={toggle}

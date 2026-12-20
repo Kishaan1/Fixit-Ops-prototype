@@ -12,12 +12,49 @@ import {
   Wrench,
 } from 'lucide-react'
 import { api } from '../../lib/api'
-import { HOW_IT_WORKS_STEPS } from './data'
 
 interface ApkStatus {
   available: boolean
   sizeBytes?: number
 }
+
+const REPAIR_JOURNEY_STEPS = [
+  {
+    num: '01',
+    title: 'Customer Intake',
+    description: 'Register the customer, phone number, and device details in seconds.',
+    previewTitle: 'Counter Intake (Demo)',
+    previewLines: ['Customer: Sharma · 8456242532', 'Device: Oppo F31 5G', 'Status: New Request'],
+  },
+  {
+    num: '02',
+    title: 'AI-Assisted Inspection',
+    description: 'Upload device photos for AI suggestions or use the offline checklist.',
+    previewTitle: 'Diagnostic Suggestion (Demo)',
+    previewLines: ['Complaint: Cracked OLED display', 'Suggestion: Display Assembly', 'Note: Bench check required'],
+  },
+  {
+    num: '03',
+    title: 'Technician Assignment',
+    description: 'Assign the repair ticket and confirm the fault & quotation.',
+    previewTitle: 'Bench Assignment (Demo)',
+    previewLines: ['Assigned To: TECH01', 'Estimate: ₹4,200', 'Approval: Customer Confirmed'],
+  },
+  {
+    num: '04',
+    title: 'Repair and Inventory',
+    description: 'Consume spare parts from stock, update progress, and record payments.',
+    previewTitle: 'Stock & Payment (Demo)',
+    previewLines: ['Part Used: OLED Module (-1 stock)', 'Status: Repair In Progress', 'Payment: ₹4,200 Recorded'],
+  },
+  {
+    num: '05',
+    title: 'Quality Check and Delivery',
+    description: 'Complete quality checks, publish the QR service report, and deliver.',
+    previewTitle: 'QR Service Report (Demo)',
+    previewLines: ['Quality Check: Passed', 'QR Report: /r/token-demo', 'Status: Delivered'],
+  },
+] as const
 
 const DEMO_TABS = [
   {
@@ -61,6 +98,7 @@ const DEMO_TABS = [
 export default function WorkflowAndDemo() {
   const [activeStep, setActiveStep] = useState(0)
   const [activeDemoTab, setActiveDemoTab] = useState<(typeof DEMO_TABS)[number]['id']>('dashboard')
+  const journey = REPAIR_JOURNEY_STEPS[activeStep]
 
   const apkStatus = useQuery({
     queryKey: ['apk-status'],
@@ -76,7 +114,7 @@ export default function WorkflowAndDemo() {
 
   return (
     <>
-      {/* 9. HOW IT WORKS */}
+      {/* 9. HOW IT WORKS / EXPLORE THE REPAIR JOURNEY */}
       <section
         id="how-it-works"
         className="border-b border-slate-200/80 bg-[#F8FAFC] py-16 dark:border-slate-800/80 dark:bg-[#080D18] sm:py-24"
@@ -84,47 +122,64 @@ export default function WorkflowAndDemo() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <span className="text-xs font-bold uppercase tracking-widest text-[#315EDE] dark:text-[#26C6DA]">
-              How It Works
+              Interactive Walkthrough
             </span>
             <h2 className="mt-2 text-2xl font-extrabold text-[#111827] dark:text-[#F8FAFC] sm:text-4xl">
-              From customer arrival to successful delivery.
+              Explore the Repair Journey.
             </h2>
+            <p className="mt-2 text-sm text-[#64748B] dark:text-[#A5B2C5]">
+              Click any step below to inspect the corresponding demonstration preview.
+            </p>
           </div>
 
-          <div className="mt-12 grid gap-4 md:grid-cols-5">
-            {HOW_IT_WORKS_STEPS.map((item, idx) => (
+          <div className="mt-10 grid gap-3 md:grid-cols-5">
+            {REPAIR_JOURNEY_STEPS.map((item, idx) => (
               <button
-                key={item.step}
+                key={item.num}
                 type="button"
                 onClick={() => setActiveStep(idx)}
-                className={`flex flex-col justify-between rounded-2xl border p-5 text-left transition-all ${
+                className={`rounded-2xl border p-4 text-left transition-all ${
                   activeStep === idx
                     ? 'border-[#315EDE] bg-white shadow-lg dark:border-[#4778FF] dark:bg-[#121E30]'
                     : 'border-slate-200 bg-white/70 hover:bg-white dark:border-slate-800 dark:bg-[#0D1524] dark:hover:bg-[#121E30]'
                 }`}
               >
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#315EDE] dark:text-[#26C6DA]">
-                    {item.step}
-                  </span>
-                  <h3 className="mt-2 text-sm font-bold text-[#111827] dark:text-[#F8FAFC]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#64748B] dark:text-[#A5B2C5]">
-                    {item.description}
-                  </p>
-                </div>
-
-                <div className="mt-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-2.5 dark:border-slate-700/80 dark:bg-[#080D18]">
-                  <div className="text-[10px] font-bold text-[#315EDE] dark:text-[#4778FF]">
-                    {item.previewTitle}
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-[#64748B] dark:text-[#A5B2C5]">
-                    {item.previewDetail}
-                  </div>
+                <span className="text-xs font-extrabold text-[#315EDE] dark:text-[#26C6DA]">
+                  {item.num}
+                </span>
+                <div className="mt-1 text-sm font-bold text-[#111827] dark:text-[#F8FAFC]">
+                  {item.title}
                 </div>
               </button>
             ))}
+          </div>
+
+          <div className="mt-6 grid items-center gap-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-[#0D1524] md:grid-cols-2">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#315EDE] dark:text-[#4778FF]">
+                Step {journey.num}
+              </span>
+              <h3 className="mt-1 text-xl font-extrabold text-[#111827] dark:text-[#F8FAFC]">
+                {journey.title}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#64748B] dark:text-[#A5B2C5]">
+                {journey.description}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 dark:border-slate-700 dark:bg-[#121E30]">
+              <div className="flex items-center justify-between text-xs font-bold text-[#315EDE] dark:text-[#26C6DA]">
+                <span>{journey.previewTitle}</span>
+                <span>SAMPLE DATA</span>
+              </div>
+              <ul className="mt-3 space-y-2 text-xs font-medium text-[#111827] dark:text-[#F8FAFC]">
+                {journey.previewLines.map((line) => (
+                  <li key={line} className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       </section>
