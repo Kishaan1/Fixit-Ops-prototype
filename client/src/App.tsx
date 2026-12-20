@@ -4,6 +4,7 @@ import { ShieldAlert } from 'lucide-react'
 import Layout from './components/Layout'
 import { Button, EmptyState, LoadingState } from './components/ui'
 import { useAuth } from './lib/auth'
+import Landing from './pages/Landing'
 import Login from './pages/Login'
 import PublicReport from './pages/PublicReport'
 import NotFound from './pages/NotFound'
@@ -91,7 +92,7 @@ export default function App() {
     >
       <Routes>
         {/* Public & Authentication Routes */}
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/login/owner" element={<Login />} />
         <Route path="/login/technician" element={<Login />} />
