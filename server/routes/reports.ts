@@ -113,6 +113,36 @@ const feedbackLimiter = rateLimit({
 })
 
 publicRouter.get(
+  '/track/:code',
+  asyncRoute(async (req, res) => {
+    const code = param(req, 'code').trim().toUpperCase()
+    if (!/^[A-Z0-9-]{4,32}$/.test(code)) {
+      throw new HttpError(400, 'Enter a valid Repair ID (e.g. FIX-2026-0001).')
+    }
+    const repair = await prisma.repair.findFirst({
+      where: { code },
+      select: {
+        code: true,
+        status: true,
+        updatedAt: true,
+        device: { select: { brand: true, model: true } },
+      },
+    })
+    if (!repair) {
+      throw new HttpError(404, 'No repair found with that Repair ID.')
+    }
+    res.json({
+      code: repair.code,
+      status: repair.status,
+      statusLabel: STATUS_LABELS[repair.status as keyof typeof STATUS_LABELS] ?? repair.status,
+      deviceBrand: repair.device?.brand ?? '',
+      deviceModel: repair.device?.model ?? '',
+      updatedAt: repair.updatedAt,
+    })
+  }),
+)
+
+publicRouter.get(
   '/reports/:token',
   asyncRoute(async (req, res) => {
     const token = param(req, 'token')
